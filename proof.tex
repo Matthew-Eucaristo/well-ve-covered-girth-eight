@@ -1,0 +1,381 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{fact}{Fact}
+\title{No well-ve-covered graph with minimum degree at least two has girth eight}
+\author{Matthew Eucaristo (with Devin)}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove Conjecture~1 of arXiv:2612.08962: there is no connected well-ve-covered graph $G$
+with $\delta(G)\ge2$ and $g(G)=8$. The proof is self-contained: the four results of that paper that we use (existence of
+efficient dominating sets, the efficiency lemma, the block lemma and the low-center lemma)
+are re-proved for girth at least eight in the appendix. Our contribution is a ``shrinking
+exchange'' that places every degree-two center on a nine-cycle, and a girth-eight version of
+the paper's two-low-centers lemma. The whole argument, from the definitions to the final
+statement, is formalised in Lean~4 with Mathlib (directory \texttt{wvc/}; theorems
+\texttt{WVC.main} and \texttt{WVC.no\_girth\_eight}, no \texttt{sorry}, standard axioms only). The second conjecture of the paper ($\delta\ge3$, girth $7$) is \emph{not} addressed.
+This note has not been peer reviewed.
+\end{abstract}
+
+\section{Definitions and results used}
+Graphs are finite and simple. A vertex $v$ \emph{ve-dominates} an edge $ab$ if
+$v\in N[a]\cup N[b]$. A set $S$ is \emph{ve-dominating} if every edge is ve-dominated by a
+vertex of $S$, and \emph{minimal} if no proper subset is ve-dominating. An edge $ab$ is
+\emph{private} for $s\in S$ if $S\cap(N[a]\cup N[b])=\{s\}$; a ve-dominating set is minimal
+iff each of its vertices has a private edge. $G$ is \emph{well-ve-covered} if all minimal
+independent ve-dominating sets have the same cardinality. Every independent ve-dominating
+set contains a minimal one (delete vertices greedily), so in a well-ve-covered graph with
+common cardinality $\gamma^\ast$:
+\begin{itemize}
+\item[(W1)] no independent ve-dominating set has fewer than $\gamma^\ast$ vertices;
+\item[(W2)] every independent ve-dominating set with exactly $\gamma^\ast$ vertices is minimal.
+\end{itemize}
+A set $D$ is an \emph{efficient dominating set} if the closed neighbourhoods $N[h]$,
+$h\in D$, partition $V(G)$. For such $D$ and $h\in D$, $C_h=N(h)$ is the \emph{block} of the
+\emph{center} $h$.
+
+Throughout, $G$ is a connected well-ve-covered graph with $\delta(G)\ge2$ and $g(G)\ge8$.
+We use the following facts, which are (girth $\ge8$ versions of) results of arXiv:2612.08962,
+labelled as in its source. Complete proofs are given in Appendix~\ref{app}; they do not use
+connectedness.
+\begin{fact}[Prop.\ \texttt{domination-bridge}, Lemma \texttt{wvc-efficient-domination},
+Cor.\ \texttt{wvc-domination}]\label{F1}
+$G$ has an efficient dominating set, every minimal independent ve-dominating set has
+cardinality $\gamma^\ast=\gamma(G)$, and every independent dominating set of cardinality
+$\gamma^\ast$ is efficient.
+\end{fact}
+\begin{fact}[Lemma \texttt{blocks}, needs only $g\ge7$]\label{F2}
+For an efficient dominating set $D$, every block is independent and at most one edge joins
+two given blocks.
+\end{fact}
+\begin{fact}[Lemma \texttt{low-center}]\label{F3}
+Every efficient dominating set of $G$ contains a vertex of degree two.
+\end{fact}
+Two further standing remarks. If $D,D'$ are efficient dominating sets then
+$\sum_{h\in D}(d(h)+1)=|V(G)|=\sum_{h\in D'}(d(h)+1)$ and $|D|=|D'|$, hence
+\begin{equation}\label{eq:deg}
+\sum_{h\in D\setminus D'}d(h)=\sum_{h\in D'\setminus D}d(h).
+\end{equation}
+A nine-cycle in $G$ has no chord (a chord would create a cycle of length at most $5$).
+
+Fix an efficient dominating set $D$; $|D|=\gamma^\ast$. Each vertex outside $D$ has exactly
+one neighbour in $D$, and, since $\delta\ge2$, at least one neighbour outside $D$, which
+lies in another block (Fact~\ref{F2}).
+
+\section{Blocked centers}
+Let $R\subseteq D$ and let $T\subseteq V\setminus D$ be a set of vertices all of whose
+centers lie in $R$, and put $S=(D\setminus R)\cup T$. Call $h\in D\setminus R$
+\emph{blocked} (by $T$) if every vertex of $C_h$ has a neighbour in $T$.
+\begin{lemma}\label{lem:blocked}
+Suppose $S$ is independent and ve-dominating, every $t\in T$ has a private edge with
+respect to $S$, and $|T|=|R|+1$. Then exactly one center is blocked.
+\end{lemma}
+\begin{proof}
+For $h\in D\setminus R$ we have $N[h]\cap S=\{h\}$, and for $u\in C_h$ the set $N[u]\cap S$
+consists of $h$ and the neighbours of $u$ in $T$. If $u\in C_h$ has no neighbour in $T$,
+then $hu$ is private for $h$. Let $B$ be the set of blocked centers. The set $S\setminus B$
+is independent, and it is ve-dominating: an edge with an end in $N[h]$, $h\in B$, has an end
+$h$ or $u\in C_h$, and is ve-dominated by a neighbour of $u$ in $T$ (if the end is $h$, the
+other end is such a $u$); all other edges are ve-dominated by the same vertex of
+$S\setminus B$ as before. As $|S\setminus B|=\gamma^\ast+1-|B|$, (W1) gives $|B|\le1$. If
+$B=\varnothing$, every vertex of $S$ has a private edge, so $S$ is a minimal independent
+ve-dominating set of size $\gamma^\ast+1$, a contradiction.
+\end{proof}
+
+\section{The shrinking exchange}
+\begin{lemma}\label{lem:shrink}
+Let $e\in D$ have degree two, $C_e=\{x,z\}$, let $a\notin D$ be a neighbour of $x$ and
+$w\notin D$ a neighbour of $z$, with centers $d$ and $f$. Then $d,e,f$ are distinct and
+there is an edge $by$ with $b\in C_d\setminus\{a\}$, $y\in C_f\setminus\{w\}$. Thus
+$d\,a\,x\,e\,z\,w\,f\,y\,b\,d$ is a nine-cycle.
+\end{lemma}
+\begin{proof}
+$d\ne e\ne f$ since blocks are independent. If $d=f$ then $a\ne w$ (else two edges join
+$C_d$ and $C_e$) and $daxezwd$ is a six-cycle. Also $aw\notin E$, else $axezwa$ is a
+five-cycle. Suppose the claimed edge does not exist and put
+$S=(D\setminus\{d,e,f\})\cup\{a,w\}$. $S$ is independent: $a,w$ have no neighbour in
+$D\setminus\{d,f\}$. $S$ is ve-dominating: an edge with an end in $N[h]$,
+$h\in D\setminus\{d,e,f\}$, is ve-dominated by $h$; an edge at $d$ by $a$; an edge at $f$ by
+$w$; $ex$ by $a$ and $ez$ by $w$. Every remaining edge joins two of the blocks
+$C_d,C_e,C_f$. By Fact~\ref{F2} these are $ax$, $zw$ (ve-dominated by $a$, $w$) and at most
+one $C_d$--$C_f$ edge, which by assumption is incident with $a$ or $w$. So $S$ is an
+independent ve-dominating set with $\gamma^\ast-1$ vertices, contradicting (W1).
+(This step is formalised in \texttt{lean/ShrinkExchange.lean}.)
+\end{proof}
+
+\section{Three and two low centers on a nine-cycle}
+\begin{lemma}\label{lem:three}
+Let $d\,a\,x\,e\,p\,q\,f\,y\,b\,d$ be a nine-cycle with $d,e,f\in D$ and
+$d(d)=d(e)=d(f)=2$. Then all nine vertices have degree two, so $G\cong C_9$.
+\end{lemma}
+\begin{proof}
+(As in the paper.) $D_1=(D\setminus\{d,e,f\})\cup\{a,p,y\}$ and
+$D_2=(D\setminus\{d,e,f\})\cup\{x,q,b\}$ are independent (no chords; the cycle vertices have
+no neighbours in $D\setminus\{d,e,f\}$) and dominating, since
+$N[d]\cup N[e]\cup N[f]$ is the vertex set of the cycle. By Fact~\ref{F1} both are efficient,
+and \eqref{eq:deg} gives $d(a)+d(p)+d(y)=6=d(x)+d(q)+d(b)$. As $\delta\ge2$ all six have
+degree two; the cycle is a component of the connected graph $G$.
+\end{proof}
+
+\begin{lemma}\label{lem:two}
+There is no nine-cycle $d\,a\,x\,e\,p\,q\,f\,y\,b\,d$ with $d,e,f\in D$, $d(d)=d(e)=2$
+and $k=d(f)\ge3$.
+\end{lemma}
+\begin{proof}
+Suppose there is one. So $C_d=\{a,b\}$, $C_e=\{x,p\}$, and by Fact~\ref{F2} the only edges
+among $C_d,C_e,C_f$ are $ax,pq,by$.
+
+\emph{Step 1.} Fix $t\in C_f\setminus\{q,y\}$, $T=\{a,b,p,t\}$,
+$S_t=(D\setminus\{d,e,f\})\cup T$. $S_t$ is independent (the only edges among the three
+blocks are $ax,pq,by$). It is ve-dominating: edges at $d,e,f$ by $a,p,t$; $ax,pq,by$ by
+$a,p,b$; all others by a center of $D\setminus\{d,e,f\}$. Private edges: $ax$ for $a$ (a
+neighbour of $x$ in $S_t$ other than $a$ would be $b$, $p$ or $t$, giving a second
+$C_d$--$C_e$ edge, an edge inside $C_e$, or a second $C_e$--$C_f$ edge); $by$ for $b$
+(similarly); $ep$ for $p$; $ft$ for $t$. By Lemma~\ref{lem:blocked} exactly one center
+$h\notin\{d,e,f\}$ is blocked by $T$.
+
+\emph{Step 2: shape of a blocked center.} Each of $p,t$ has at most one neighbour in $C_h$,
+and $a,b$ together at most one. If $u\ne v$ in $C_h$ are adjacent to two different vertices
+of $T$, then the pair is not $\{a,p\}$ (seven-cycle $a\,u\,h\,v\,p\,e\,x\,a$), not
+$\{b,t\}$ ($b\,u\,h\,v\,t\,f\,y\,b$), and not $\{p,t\}$ ($p\,u\,h\,v\,t\,f\,q\,p$). Three
+vertices of $C_h$ with neighbours in $T$ would require the pair $\{p,t\}$. Hence
+$C_h=\{u,v\}$, $d(h)=2$, and either
+\begin{itemize}
+\item[(I)] $au,vt\in E$, or
+\item[(II)] $bu,vp\in E$.
+\end{itemize}
+(In girth nine, (II) is excluded by the eight-cycle $b\,u\,h\,v\,p\,q\,f\,y\,b$; this is the
+only place where the paper's argument uses girth nine in an essential way.)
+
+\emph{Step 3: (II) is impossible.} If (II) holds, $d\,a\,x\,e\,p\,v\,h\,u\,b\,d$ is a
+nine-cycle whose three centers $d,e,h$ all have degree two. By Lemma~\ref{lem:three}, $b$ has
+degree two; but $b$ is adjacent to $d$, $y$ and $u$, and $y\ne u$ lie in different blocks.
+
+\emph{Step 4.} Hence for every $t\in C_f\setminus\{q,y\}$ there is a unique blocked center
+$h_t$, of type (I): $C_{h_t}=\{u_t,v_t\}$, $au_t,v_tt\in E$. Put $h_q=e,u_q=x,v_q=p$. The
+$h_t$, $t\in C_f\setminus\{y\}$, are distinct (one edge between $C_f$ and a block). Let
+\[
+D''=\bigl(D\setminus(\{d,f\}\cup\{h_t\})\bigr)\cup\{a,y\}\cup\{v_t\},\qquad
+t\in C_f\setminus\{y\}.
+\]
+$|D''|=|D|$. $D''$ is independent: $v_sv_t\in E$ closes
+$v_s\,h_s\,u_s\,a\,u_t\,h_t\,v_t$ to a seven-cycle; $a$ is adjacent in $C_{h_t}$ only to
+$u_t$; $y$ is not adjacent to $v_t$ because the $C_f$--$C_{h_t}$ edge is $tv_t$; $ay\notin E$;
+the new vertices have no neighbour among the remaining centers. $D''$ is dominating: $a$
+dominates $d$ and all $u_t$; $y$ dominates $b$ and $f$; $v_t$ dominates $h_t$ and $t$.
+By Fact~\ref{F1}, $D''$ is efficient, and \eqref{eq:deg} gives
+\[
+3k=2+k+2(k-1)=d(a)+d(y)+\sum_t d(v_t)\ \ge\ k+2+2(k-1),
+\]
+using that $a$ is adjacent to $d$ and the $k-1$ distinct $u_t$. Hence
+$d(y)=2$ and $d(v_t)=2$ for all $t\in C_f\setminus\{y\}$; in particular $d(p)=2$.
+
+\emph{Step 5.} Steps 1--4 apply to every nine-cycle satisfying the hypothesis of the lemma.
+Apply them to $h_t\,u_t\,a\,d\,b\,y\,f\,t\,v_t\,h_t$ for $t\in C_f\setminus\{q,y\}$ (low
+centers $h_t,d$; here $t$ plays the role of $y$): $d(t)=2$, i.e.\ $N(t)=\{f,v_t\}$.
+Apply them to $e\,x\,a\,d\,b\,y\,f\,q\,p\,e$ (low centers $e,d$; $x$ plays the role of $a$,
+$q$ that of $y$, $y$ that of $q$): for $t\in C_f\setminus\{q,y\}$, nonempty as $k\ge3$,
+there is a degree-two center $h'\notin\{d,e,f\}$ with $C_{h'}=\{u',v'\}$, $xu',v't\in E$.
+Since $N(t)=\{f,v_t\}$, $v'=v_t$, so $h'=h_t$ and $u'=u_t$. Then $a\,x\,u_t$ is a triangle.
+\end{proof}
+
+\section{Main theorem}
+\begin{theorem}
+Let $G$ be a connected well-ve-covered graph with $\delta(G)\ge2$ and $g(G)\ge8$. Then
+$G\cong C_9$. In particular no such graph has girth $8$.
+\end{theorem}
+\begin{proof}
+By Facts~\ref{F1} and~\ref{F3} there is an efficient dominating set $D$ with a center $e$ of
+degree two, $C_e=\{x,z\}$. Choose neighbours $a\notin D$ of $x$ and $w\notin D$ of $z$, with
+centers $d,f$. By Lemma~\ref{lem:shrink} there is a nine-cycle $d\,a\,x\,e\,z\,w\,f\,y\,b\,d$.
+If $d(d)=d(f)=2$, Lemma~\ref{lem:three} gives $G\cong C_9$. Otherwise, by the symmetry
+$(d,a,x,z,w,f,y,b)\leftrightarrow(f,w,z,x,a,d,b,y)$ we may assume $d(f)\ge3$. Pick
+$w'\in C_f\setminus\{w,y\}$, $T=\{x,z,b,w'\}$, $S=(D\setminus\{d,e,f\})\cup T$.
+The only edges among $C_d,C_e,C_f$ are $ax,zw,by$, so $S$ is independent. It is
+ve-dominating: edges at $e,d,f$ by $x,b,w'$; $ax,zw,by$ by $x,z,b$; the rest by other
+centers. Private edges: $xa$ for $x$, $zw$ for $z$, $db$ for $b$, $fw'$ for $w'$ (each check
+is an application of Fact~\ref{F2}). By Lemma~\ref{lem:blocked} some center
+$h\notin\{d,e,f\}$ is blocked. $x,z$ together, $b$, and $w'$ each have at most one
+neighbour in $C_h$. Two distinct vertices $u,v\in C_h$ adjacent to two different vertices
+of $T$ cannot realise the pairs $\{x,b\}$ ($x\,u\,h\,v\,b\,d\,a\,x$), $\{z,w'\}$
+($z\,u\,h\,v\,w'\,f\,w\,z$), $\{b,w'\}$ ($b\,u\,h\,v\,w'\,f\,y\,b$): all seven-cycles.
+So $C_h=\{u,v\}$, $d(h)=2$, and either $xu,vw'\in E$ or $zu,vb\in E$. In the first case
+$e\,x\,u\,h\,v\,w'\,f\,w\,z\,e$, in the second $e\,z\,u\,h\,v\,b\,d\,a\,x\,e$, is a nine-cycle
+through three centers of which $e$ and $h$ are consecutive and of degree two. By
+Lemma~\ref{lem:three} (third center of degree two) $G\cong C_9$, and by Lemma~\ref{lem:two}
+the third center cannot have degree at least three. Finally $C_9$ has girth nine.
+\end{proof}
+
+\paragraph{Remarks.} (1) The theorem also reproves the paper's girth-nine equality case
+without its parent-selection lemma. (2) Facts~1--3 are proved in Appendix~\ref{app} and, like the rest of the proof, are
+checked in Lean. The Lean statement encodes ``girth $\ge8$'' as the absence of cycles of
+length $3,\dots,7$ (injective cyclic sequences), not via Mathlib's \texttt{girth}. (3) Conjecture~2 of the
+paper ($\delta\ge3$, girth $7$) remains open; our searches found no counterexample.
+
+\appendix
+\section{Proofs of Facts 1--3}\label{app}
+In this appendix $G$ is a finite well-ve-covered graph with $\delta(G)\ge2$ and $g(G)\ge8$
+(connectedness is not used). For an independent set $S$ write $Z(S)=V\setminus N[S]$. A set
+$S$ is ve-dominating iff every edge has an endpoint in $N[S]$; in particular $Z(S)$ is then
+independent. For $v\in S$, a \emph{private neighbour} of $v$ is a vertex $p\notin S$ with
+$N(p)\cap S=\{v\}$; $P_S(v)$ is the set of them and
+$A_S(v)=\{p\in P_S(v): N(p)\cap Z(S)\ne\emptyset\}$. The names in brackets are the
+corresponding Lean theorems.
+
+\begin{lemma}[\texttt{EDS.block\_indep}, \texttt{EDS.block\_edge}]\label{A:blocks}
+Fact~\ref{F2} holds.
+\end{lemma}
+\begin{proof}
+An edge inside $C_h$ gives a triangle. Two distinct edges $uv,u'v'$ with $u,u'\in C_h$,
+$v,v'\in C_{h'}$ give the closed walk $h\,u\,v\,h'\,v'\,u'\,h$, which contains a cycle of
+length $4$ (if $u=u'$ or $v=v'$) or $6$.
+\end{proof}
+
+\begin{lemma}[\texttt{exists\_priv}]\label{A:priv}
+If $S$ is a minimal independent ve-dominating set, every $v\in S$ has a private neighbour.
+Conversely, if $p\in P_S(v)$ and no vertex of $S\setminus\{v\}$ is adjacent to $p$ then
+$vp$ is a private edge of $v$.
+\end{lemma}
+\begin{proof}
+Let $ab$ be a private edge of $v$, with $v\in N[a]$. If $v=a$ then $b\notin S$ and any
+$s\in S$ adjacent to $b$ ve-dominates $ab$, so $s=v$: $b$ is a private neighbour. If
+$v\sim a$ then $a\notin S$ and the same argument shows $a$ is a private neighbour. The
+converse is immediate from independence of $S$.
+\end{proof}
+
+\begin{lemma}[\texttt{eds\_of\_dom}]\label{A:eff}
+An independent dominating set $D'$ with $|D'|\le\gamma^\ast$ is efficient.
+\end{lemma}
+\begin{proof}
+Suppose $x\notin D'$ has $U=N(x)\cap D'$ with $|U|\ge2$, and put $S=(D'\setminus U)\cup\{x\}$,
+an independent set with $|S|<\gamma^\ast$. A vertex $p\notin N[S]$ satisfies $p\notin D'$,
+$p\ne x$, and all neighbours of $p$ in $D'$ lie in $U$; it has exactly one, $u_p$, since two
+would give a four-cycle through $x$. If $pp'$ is an edge with $p,p'\notin N[S]$ then
+$u_p=u_{p'}$ gives a triangle and $u_p\ne u_{p'}$ the five-cycle $x\,u_p\,p\,p'\,u_{p'}$.
+So $S$ is ve-dominating, contradicting (W1).
+\end{proof}
+
+Call a minimal independent ve-dominating set \emph{best} if $|N[D]|$ is maximum among such
+sets. Best sets exist: a maximal independent set is ve-dominating and contains a minimal one
+(\texttt{exists\_ivd}, \texttt{exists\_min}, \texttt{exists\_best}).
+
+\begin{lemma}[\texttt{ved\_swap}]\label{A:swap}
+Let $D$ be independent ve-dominating, $v\in D$, and $S\supseteq D\setminus\{v\}$ with
+$v\in N[S]$ and $A_D(v)\subseteq N[S]$. Then $S$ is ve-dominating.
+\end{lemma}
+\begin{proof}
+A vertex outside $N[S]$ lies in $Z(D)$ or in $P_D(v)\setminus A_D(v)$. An edge between two
+such vertices cannot have both ends in $Z(D)$, nor one end in $Z(D)$ and the other in
+$P_D(v)\setminus A_D(v)$, nor both ends in $P_D(v)$ (triangle).
+\end{proof}
+
+\begin{lemma}[\texttt{swap1}, \texttt{swap\_priv}, \texttt{swap\_av}]\label{A:s1}
+Let $D$ be best and let $d\in D$ have a unique private neighbour $t$. Then
+$D_1=(D\setminus\{d\})\cup\{t\}$ is best and $N[D_1]=N[D]$. If moreover $v\in D\setminus\{d\}$
+and $q\in P_D(v)$ is adjacent to $t$, then $P_{D_1}(v)=P_D(v)\setminus\{q\}$ and
+$A_{D_1}(v)=A_D(v)\setminus\{q\}$.
+\end{lemma}
+\begin{proof}
+$D_1$ is independent because $t$ has no neighbour in $D\setminus\{d\}$. $N[D]\subseteq N[D_1]$:
+$d\sim t$, and a vertex whose only neighbour in $D$ is $d$ is a private neighbour of $d$,
+hence equals $t$. So $D_1$ is ve-dominating, of cardinality $\gamma^\ast$, hence minimal by
+(W2), and maximality of $|N[D]|$ gives $N[D_1]=N[D]$ and that $D_1$ is best. For the second
+part: $q$ is no longer private as $q\sim t$; a vertex $s\ne q$ of $P_D(v)$ is not adjacent to
+$t$ (four-cycle $v\,q\,t\,s$); and a vertex $s\in P_{D_1}(v)$ is not adjacent to $d$
+(five-cycle $v\,s\,d\,t\,q$; here $s\ne q$ since $q\sim t$). As $Z(D_1)=Z(D)$ the statement
+about $A$ follows.
+\end{proof}
+
+\begin{lemma}[\texttt{no\_single}]\label{A:2a}
+If $D$ is best and $v\in D$ then $|A_D(v)|\ne1$.
+\end{lemma}
+\begin{proof}
+Induction on $|P_D(v)|$. Let $A_D(v)=\{p\}$, $z\in Z(D)\cap N(p)$. If $P_D(v)=\{p\}$,
+Lemma~\ref{A:s1} (swap at $v$) gives $z\in N[D_1]=N[D]$, a contradiction; so there is
+$q\in P_D(v)\setminus\{p\}$, and $q\notin A_D(v)$. \emph{Claim:} no $d\in D\setminus\{v\}$
+has a unique private neighbour $t$ adjacent to $q$. Otherwise, by Lemma~\ref{A:s1}, $D_1$ is
+best, $|P_{D_1}(v)|<|P_D(v)|$ and $A_{D_1}(v)=\{p\}$, contradicting the induction hypothesis.
+
+Put $D^\ast=(D\setminus\{v\})\cup\{z,q\}$. It is independent: $z,q$ have no neighbour in
+$D\setminus\{v\}$ and $zq\notin E$ (four-cycle $v\,p\,z\,q$). It is ve-dominating by
+Lemma~\ref{A:swap} ($v\sim q$, $p\sim z$). Private edges: $pz$ for $z$ ($p\not\sim q$:
+triangle) and $vq$ for $q$. For $s\in D\setminus\{v\}$ it suffices to find $u\in P_D(s)$
+with no neighbour in $\{z,q\}$ (then $su$ is private; note $u\notin\{z,q\}$). If
+$P_D(s)=\{u_0\}$: $u_0\not\sim z$ by Lemma~\ref{A:s1} (else $z\in N[D_1]$), and
+$u_0\not\sim q$ by the claim. If $u_0\ne u_1$ lie in $P_D(s)$ and each has a neighbour in
+$\{z,q\}$: both adjacent to $z$, or both to $q$, gives a four-cycle; $u_0\sim q$, $u_1\sim z$
+gives the seven-cycle $v\,q\,u_0\,s\,u_1\,z\,p$. So $D^\ast$ is a minimal independent
+ve-dominating set with $\gamma^\ast+1$ elements, a contradiction.
+\end{proof}
+
+\begin{lemma}[\texttt{no\_A}]\label{A:2b}
+If $D$ is best and $v\in D$ then $A_D(v)=\emptyset$.
+\end{lemma}
+\begin{proof}
+Strong induction on $k=|A_D(v)|$ over all pairs $(D,v)$; suppose $k\ge1$, so $k\ge2$ by
+Lemma~\ref{A:2a}. For $p\in A_D(v)$ choose $\zeta(p)\in Z(D)\cap N(p)$. If
+$p\sim\zeta(p')$ with $p,p'\in A_D(v)$ then $p=p'$ (four-cycle $v\,p'\,\zeta(p')\,p$); in
+particular $\zeta$ is injective. Fix $p_1\in A_D(v)$,
+$X=\{p_1\}\cup\zeta(A_D(v)\setminus\{p_1\})$, $|X|=k$, and
+$D^\ast=(D\setminus\{v\})\cup X$. $D^\ast$ is independent ($Z(D)$ is independent, no vertex of
+$X$ has a neighbour in $D\setminus\{v\}$) and ve-dominating by Lemma~\ref{A:swap}. Private
+edges: $vp_1$ for $p_1$; $p\,\zeta(p)$ for $\zeta(p)$ ($p\not\sim p_1$: triangle). For
+$s\in D\setminus\{v\}$ we need $u\in P_D(s)$ with no neighbour in $X$; suppose there is none.
+
+\emph{Case $P_D(s)=\{u_0\}$.} $u_0\sim\zeta(p)$ is impossible by Lemma~\ref{A:s1}. If
+$u_0\sim p_1$, Lemma~\ref{A:s1} gives a best $D_1$ with
+$|A_{D_1}(v)|=k-1\in[1,k)$, contradicting the induction hypothesis.
+
+\emph{Case $|P_D(s)|\ge2$.} No $a\in P_D(s)$ is adjacent to $p_1$: take
+$b\in P_D(s)\setminus\{a\}$ and its neighbour in $X$; $b\sim p_1$ gives the four-cycle
+$s\,a\,p_1\,b$, and $b\sim\zeta(p)$ the seven-cycle $v\,p_1\,a\,s\,b\,\zeta(p)\,p$. Hence
+every $a\in P_D(s)$ is adjacent to some $\zeta(\pi(a))$, $\pi(a)\in A_D(v)\setminus\{p_1\}$,
+so $A_D(s)=P_D(s)\neq\emptyset$; and $\pi$ is injective (four-cycle
+$s\,a\,\zeta(\pi(a))\,b$). Thus $1\le|A_D(s)|\le k-1$, contradicting the induction hypothesis.
+
+So $D^\ast$ is minimal with $\gamma^\ast-1+k>\gamma^\ast$ elements, a contradiction.
+\end{proof}
+
+\begin{lemma}[\texttt{best\_dom}, \texttt{exists\_eds}]\label{A:dom}
+A best set is dominating, hence (Lemma~\ref{A:eff}) efficient. So Fact~\ref{F1} holds.
+\end{lemma}
+\begin{proof}
+Let $z\in Z(D)$ and $q\sim z$. Then $q\in N[D]\setminus D$, and $q$ has at least two
+neighbours in $D$ (a unique one, $c$, would give $q\in A_D(c)$). Let $U=N(q)\cap D$ and
+$S=(D\setminus U)\cup\{q\}$, independent with $|S|<\gamma^\ast$. A vertex outside $N[S]$ lies
+in $Z(D)$ or is a private neighbour of some $d\in U$ (two neighbours in $U$ give a
+four-cycle through $q$). An edge between two such vertices: both in $Z(D)$ is impossible;
+one in $Z(D)$ and one private contradicts Lemma~\ref{A:2b}; $a\in P_D(d)$, $b\in P_D(d')$
+gives a triangle if $d=d'$ and the five-cycle $d\,a\,b\,d'\,q$ otherwise. So $S$ is
+ve-dominating, contradicting (W1). The remaining assertions of Fact~\ref{F1}: all minimal
+sets have $\gamma^\ast=|D|$ elements by definition, and an independent dominating set is
+ve-dominating, so it has at least $\gamma^\ast$ elements by (W1).
+\end{proof}
+
+\begin{lemma}[\texttt{low\_center}]\label{A:low}
+Fact~\ref{F3} holds.
+\end{lemma}
+\begin{proof}
+Let $D$ be efficient with all centers of degree at least three. Take $d\in D$,
+$a\ne b\in C_d$, neighbours $x\notin D$ of $a$ and $y\notin D$ of $b$, with centers $e,f$;
+$d,e,f$ are distinct by Lemma~\ref{A:blocks}. Choose $z\in C_e\setminus\{x\}$ and
+$w\in C_f\setminus\{y\}$ with $zw\notin E$ such that the $C_e$--$C_f$ edge, if any, has its
+end in $C_e$ equal to $z$ (if the edge is $z_0w_0$ then $z_0\ne x$, else there is a cycle of
+length $5$ or $7$ through $d$; take $z=z_0$, $w\in C_f\setminus\{y,w_0\}$). Let
+$T=\{a,b,z,w\}$, $S=(D\setminus\{d,e,f\})\cup T$. $S$ is independent (Lemma~\ref{A:blocks}
+and the seven-cycles $d\,a\,x\,w\,f\,y\,b$, $d\,b\,y\,z\,e\,x\,a$ exclude $az,aw,bz,bw$;
+$zw\notin E$). $S$ is ve-dominating: the vertices of $N[d]\cup N[e]\cup N[f]$ outside $N[S]$
+are $C_d\setminus\{a,b\}$, $C_e\setminus\{z\}$, $C_f\setminus\{w\}$, and an edge among these
+would be a second $C_d$--$C_e$ or $C_d$--$C_f$ edge, or a $C_e$--$C_f$ edge avoiding $z$.
+Private edges: $ax$, $by$, $ez$, $fw$. By Lemma~\ref{lem:blocked} some center
+$h\notin\{d,e,f\}$ is blocked. Two distinct vertices of $C_h$ cannot have a common neighbour
+in $T$ (four-cycle), nor neighbours $\{a,b\}$ (two $C_d$--$C_h$ edges), nor $\{a,z\}$
+(seven-cycle $x\,e\,z\,v\,h\,u\,a$), nor $\{b,w\}$ (seven-cycle $y\,f\,w\,v\,h\,u\,b$). Among
+three vertices of $C_h$ with neighbours in $T$ some pair is of one of these kinds, since three distinct elements of $T$ always contain one of the pairs $\{a,b\}$,
+$\{a,z\}$, $\{b,w\}$. This contradicts $d(h)\ge3$.
+\end{proof}
+\end{document}

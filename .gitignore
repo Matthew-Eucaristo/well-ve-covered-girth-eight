@@ -1,0 +1,4 @@
+__pycache__/
+*.aux
+*.log
+.pytest_cache/

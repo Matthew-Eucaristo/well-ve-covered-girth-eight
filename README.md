@@ -1,3 +1,5 @@
+> **Moved.** This artifact is now maintained in [`Matthew-Eucaristo/math-problems`](https://github.com/Matthew-Eucaristo/math-problems/tree/main/problems/well-ve-covered-girth-eight). This repository is retained as a read-only historical snapshot; corrections, verification updates, issues, and pull requests should use the consolidated repository.
+
 # No well-ve-covered graph with minimum degree ≥ 2 has girth 8
 
 Target: the two conjectures at the end of arXiv:2612.08962 ("girth of well-ve-covered graphs").
